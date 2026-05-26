@@ -13,3 +13,7 @@ __pycache__/
 # Ignore other models
 *.pth
 !best_model_n2v.pth
+
+# Ignore macOS AppleDouble files
+._*
+

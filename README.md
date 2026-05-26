@@ -26,6 +26,7 @@ The model was validated on a held-out local validation set. The residual analysi
 
 * `Dockerfile`: Defines the reproducible container environment (Python 3.9, PyTorch).
 * `process.py`: Main inference script. Handles I/O, tiling, and metadata requirements.
+* `train.ipynb`: Unsupervised Noise2Void training script executed on Kaggle (T4 GPU).
 * `best_model_n2v.pth`: Trained model weights (Epoch 50).
 * `requirements.txt`: Project dependencies.
 
