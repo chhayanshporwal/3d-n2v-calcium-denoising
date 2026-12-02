@@ -1,14 +1,17 @@
+import argparse
 import torch
 import tifffile
 import numpy as np
 import torch.nn as nn
 import matplotlib.pyplot as plt
-from pathlib import Path
 
-# --- CONFIGURATION ---
-# REPLACE THIS with the actual path to your F0.tif file
-VAL_FILE = r"/Users/chhayanshporwal/Projects/data/val/F0.tif" 
-MODEL_PATH = "best_model_n2v.pth"
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Visual before/after check on a 3D TIFF center crop.")
+    parser.add_argument("--input", required=True, help="Path to input 3D TIFF volume.")
+    parser.add_argument("--model", default="best_model_n2v.pth", help="Path to trained model weights (.pth).")
+    return parser.parse_args()
+
 
 # --- MODEL ARCHITECTURE ---
 class UNet3D(nn.Module):
@@ -37,18 +40,18 @@ class UNet3D(nn.Module):
         d1 = self.dec1(torch.cat([self.up1(e2), e1], dim=1))
         return self.final(d1)
 
-def run():
+def run(input_path, model_path):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"Loading model on {device}...")
     
     model = UNet3D().to(device)
-    model.load_state_dict(torch.load(MODEL_PATH, map_location=device))
+    model.load_state_dict(torch.load(model_path, map_location=device))
     model.eval()
     
-    print(f"Reading {VAL_FILE}...")
-    img = tifffile.imread(VAL_FILE).astype(np.float32)
+    print(f"Reading {input_path}...")
+    img = tifffile.imread(input_path).astype(np.float32)
     
-    # Take a center crop to verify (32 frames, 256x256)
+    # Take a center crop to verify (16 frames, 256x256)
     d, h, w = img.shape
     cz, cy, cx = d//2, h//2, w//2
     
@@ -92,10 +95,10 @@ def run():
     plt.tight_layout()
     plt.show()
     
-    print("\nCHECK THE IMAGE:")
-    print("1. Is the 'Model Output' cleaner than 'Original'?")
-    print("2. Are the neurons (white blobs) still visible and sharp?")
-    print("3. If YES -> SUBMIT IMMEDIATELY.")
+    print("\nDiagnostic checks:")
+    print("1. Noise reduction: Is background grain suppressed relative to the raw input?")
+    print("2. Structure preservation: Are neuronal somata and processes sharp without over-smoothing?")
 
 if __name__ == "__main__":
-    run()
+    args = parse_args()
+    run(args.input, args.model)

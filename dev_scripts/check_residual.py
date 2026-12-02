@@ -1,13 +1,16 @@
+import argparse
 import torch
 import tifffile
 import numpy as np
 import torch.nn as nn
 import matplotlib.pyplot as plt
-from pathlib import Path
 
-# --- CONFIGURATION ---
-VAL_FILE = r"/Users/chhayanshporwal/Projects/data/val/F0.tif" 
-MODEL_PATH = "best_model_n2v.pth"
+def parse_args():
+    parser = argparse.ArgumentParser(description="Inspect denoising residual on a 3D TIFF crop.")
+    parser.add_argument("--input", required=True, help="Path to input 3D TIFF volume.")
+    parser.add_argument("--model", default="best_model_n2v.pth", help="Path to trained model weights (.pth).")
+    return parser.parse_args()
+
 
 # --- MODEL (Same as before) ---
 class UNet3D(nn.Module):
@@ -36,14 +39,14 @@ class UNet3D(nn.Module):
         d1 = self.dec1(torch.cat([self.up1(e2), e1], dim=1))
         return self.final(d1)
 
-def run():
+def run(input_path, model_path):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"Loading on {device}...")
     model = UNet3D().to(device)
-    model.load_state_dict(torch.load(MODEL_PATH, map_location=device))
+    model.load_state_dict(torch.load(model_path, map_location=device))
     model.eval()
     
-    img = tifffile.imread(VAL_FILE).astype(np.float32)
+    img = tifffile.imread(input_path).astype(np.float32)
     
     # Crop Center
     d, h, w = img.shape
@@ -90,4 +93,5 @@ def run():
     plt.show()
 
 if __name__ == "__main__":
-    run()
+    args = parse_args()
+    run(args.input, args.model)

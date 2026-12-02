@@ -1,13 +1,17 @@
+import argparse
 import torch
 import tifffile
 import numpy as np
 import torch.nn as nn
 import matplotlib.pyplot as plt
 
-# --- PATHS ---
-# Use one of your Training or Validation files here
-INPUT_FILE = r"/Users/chhayanshporwal/Projects/data/val/F0.tif"  
-MODEL_PATH = "best_model_n2v.pth"
+def parse_args():
+    parser = argparse.ArgumentParser(description="Generate side-by-side input, denoised, and residual figure.")
+    parser.add_argument("--input", required=True, help="Path to input 3D TIFF volume.")
+    parser.add_argument("--model", default="best_model_n2v.pth", help="Path to trained model weights (.pth).")
+    parser.add_argument("--output", default="proof_of_work.png", help="Output image path.")
+    return parser.parse_args()
+
 
 # --- MODEL (Must match training) ---
 class UNet3D(nn.Module):
@@ -36,15 +40,15 @@ class UNet3D(nn.Module):
         d1 = self.dec1(torch.cat([self.up1(e2), e1], dim=1))
         return self.final(d1)
 
-def run():
+def run(input_path, model_path, output_path):
     device = "cpu" # CPU is fine for generating one image
     print(f"Loading model...")
     model = UNet3D().to(device)
-    model.load_state_dict(torch.load(MODEL_PATH, map_location=device))
+    model.load_state_dict(torch.load(model_path, map_location=device))
     model.eval()
     
-    print(f"Reading {INPUT_FILE}...")
-    img = tifffile.imread(INPUT_FILE).astype(np.float32)
+    print(f"Reading {input_path}...")
+    img = tifffile.imread(input_path).astype(np.float32)
     
     # Crop Center to see details
     d, h, w = img.shape
@@ -85,8 +89,9 @@ def run():
     axes[2].axis('off')
     
     plt.tight_layout()
-    plt.savefig("proof_of_work.png", dpi=150)
-    print("✅ Saved proof_of_work.png")
+    plt.savefig(output_path, dpi=150)
+    print(f"✅ Saved {output_path}")
 
 if __name__ == "__main__":
-    run()
+    args = parse_args()
+    run(args.input, args.model, args.output)

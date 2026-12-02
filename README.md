@@ -1,34 +1,49 @@
-# AI4Life 2025: Unsupervised 3D Calcium Imaging Denoising
+# AI4Life 2025: Self-Supervised 3D Calcium Imaging Denoising (Noise2Void)
 
-This repository contains the solution for the **AI4Life Calcium Imaging Denoising Challenge (CIDC 2025)**. The goal is to remove noise from 3D calcium imaging sequences while preserving the temporal dynamics and spatial structure of neurons.
+This repository contains the archived **Global Rank 2** submission for the **AI4Life Calcium Imaging Denoising Challenge 2025 (AI4Life-CIDC25)**. The goal is to remove noise from 3D calcium imaging sequences `(Time, Height, Width)` while preserving neuronal spatial morphology and temporal fluorescence dynamics.
 
-## 🧠 Approach: 3D Noise2Void (Unsupervised)
+## 🏆 Official Challenge Results
 
-Since ground-truth (clean) data was not available for training (per challenge rules), this solution utilizes **Noise2Void (N2V)**, a self-supervised training scheme.
+Official leaderboard results are published on the [AI4Life-CIDC25 Challenge Results](https://ai4life-cidc25.grand-challenge.org/challenge-results/) page:
 
-### Key Features:
-* **3D U-Net Architecture:** Processes video as a 3D volume `(Time, Height, Width)` to ensure temporal consistency (`tSNR`).
-* **Blind-Spot Training:** The network learns to predict the intensity of a masked pixel based *only* on its spatial and temporal neighbors, effectively learning to suppress independent noise without needing clean targets.
-* **Sliding Window Inference:** Handles large input volumes by processing overlapping 3D patches to prevent edge artifacts.
-* **Robust Normalization:** Uses 3rd-97th percentile scaling to handle intensity outliers common in microscopy data.
+| Evaluation Track | Rank | Algorithm | Result (stSNR) |
+| :--- | :---: | :--- | :---: |
+| **Final Submission: Content Generalisation** | **2nd** | `Noise2Void 3D` | **21.18** |
+| **Final Submission: Noise Level Generalisation** | **2nd** | `Noise2Void 3D` | **15.59** |
 
-## 📊 Performance & Proof of Work
+## 🧠 Approach: 3D Noise2Void (Self-Supervised)
 
-The model was validated on a held-out local validation set. The residual analysis confirms that the model removes high-frequency noise (grain) without removing biological structures (neurons).
+Because the challenge task is **unsupervised denoising**—with no clean ground-truth targets available during training—this solution uses **Noise2Void (N2V)**, a self-supervised blind-spot training scheme.
+
+### Key Features
+* **3D U-Net Architecture:** Processes calcium imaging stacks as 3D volumes `(Time, Height, Width)` to preserve temporal consistency (`tSNR`) alongside spatial detail (`sSNR`).
+* **Blind-Spot Training:** Masks random pixels and replaces them with neighboring values, forcing the network to predict each masked pixel's intensity from its spatiotemporal neighborhood without learning the identity mapping for independent pixel noise.
+* **Sliding Window Inference:** Processes large volumes in overlapping 3D tiles (`(32, 128, 128)` with `(4, 16, 16)` overlap) to prevent boundary artifacts and fit within container GPU/host memory limits.
+* **Robust Normalization:** Applies 3rd–97th percentile intensity scaling per volume/patch to handle outliers typical in fluorescence microscopy.
+
+## 🔍 Qualitative Residual Analysis
+
+Because clean ground truth was not available during training, model convergence and structural fidelity were verified through qualitative residual analysis using `dev_scripts/check_residual.py` and `dev_scripts/generate_proof.py` (producing `proof_of_work.png`):
 
 ![Denoising Results](proof_of_work.png)
 
-* **Left:** Noisy Input (Raw Microscopy)
-* **Center:** Denoised Output (Smoother, neurons preserved)
-* **Right:** Residual (Shows only random noise was removed, no structural leakage)
+* **Left:** Noisy Input (raw microscopy frame)
+* **Center:** Denoised Output (background noise suppressed, neuronal structures preserved)
+* **Right:** Residual (`Input - Denoised`, confirming high-frequency noise removal without structural leakage)
 
 ## 🛠️ Repository Structure
 
-* `Dockerfile`: Defines the reproducible container environment (Python 3.9, PyTorch).
-* `process.py`: Main inference script. Handles I/O, tiling, and metadata requirements.
-* `train.ipynb`: Unsupervised Noise2Void training script executed on Kaggle (T4 GPU).
-* `best_model_n2v.pth`: Trained model weights (Epoch 50).
-* `requirements.txt`: Project dependencies.
+* `Dockerfile`: Reproducible Grand Challenge container environment (Python 3.9, PyTorch).
+* `process.py`: Grand Challenge inference entrypoint. Handles volume I/O, percentile normalization, overlapping 3D sliding-window inference, and TIFF metadata output.
+* `train.ipynb`: Noise2Void training notebook configured for up to `EPOCHS = 100` on a Kaggle T4 GPU.
+* `best_model_n2v.pth`: Submitted model weights checkpoint selected at **Epoch 50** based on residual convergence.
+* `requirements.txt`: Python package dependencies for the container image.
+* `proof_of_work.png`: Side-by-side input, denoised output, and residual visualization.
+* `dev_scripts/`: Local diagnostic and visualization utilities:
+  * `dev_scripts/check_residual.py`: Visualizes input, denoised crop, and residual (`--input`, `--model`).
+  * `dev_scripts/generate_proof.py`: Saves the side-by-side comparison figure (`--input`, `--model`, `--output`).
+  * `dev_scripts/visual_check.py`: Quick before/after visual inspection on a 3D center crop (`--input`, `--model`).
+  * `dev_scripts/validate.py`: Local diagnostic stSNR estimator on paired noisy/clean folders (`--noisy-dir`, `--clean-dir`, `--model`); official rankings were evaluated by the Grand Challenge harness.
 
 ## 🚀 Usage (Docker)
 
@@ -43,5 +58,4 @@ docker run --rm \
     -v /path/to/local/input:/input \
     -v /path/to/local/output:/output \
     calcium-denoiser
-
 ```

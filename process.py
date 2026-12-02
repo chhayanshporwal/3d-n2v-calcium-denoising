@@ -6,13 +6,13 @@ import numpy as np
 import torch.nn as nn
 import traceback
 
-# --- CONFIGURATION (CORRECTED) ---
-# The slug from your screenshot is 'stacked-neuron-images-with-noise'
+# --- CONFIGURATION ---
+# Grand Challenge input/output volume slugs
 INPUT_PATH = "/input/images/stacked-neuron-images-with-noise"
 OUTPUT_PATH = "/output/images/stacked-neuron-images-with-reduced-noise"
 MODEL_PATH = "/opt/algorithm/best_model_n2v.pth"
 
-# Tiling settings - Safe for T4 GPU (32GB RAM)
+# Tiling settings - Safe for Kaggle T4 (16GB VRAM / 30GB host RAM)
 TILE_SIZE = (32, 128, 128) 
 OVERLAP = (4, 16, 16)
 
